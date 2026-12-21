@@ -157,6 +157,15 @@ class WorkflowRunInputOutputPair(BaseModel):
         description="A lightweight capture of global state details at the end of the iteration, like history trackers and active threads, to allow accurate resumption without serializing the entire state.",
         title="Iteration End State Miscellaneous",
     )
+    declared_outputs: Optional[dict] = Field(
+        default=None,
+        description=(
+            "The workflow's declared outputs as they stood at the end of this turn: output name to "
+            "{value, status, truncated?, total_rows?, withheld?}. Absent for a workflow that declares none. The "
+            "latest turn's record is the run's current outputs."
+        ),
+        title="Declared Outputs",
+    )
     comments: List[CommentConfig] = Field(
         default_factory=list,
         description="Reviewer comments on this turn as a whole, as opposed to on one of its events",

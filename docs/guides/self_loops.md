@@ -79,7 +79,11 @@ construction rather than on the server or — worse — in production.
 ## Branching on how the loop ended
 
 When the loop stops **without** a matching exit edge, the runtime publishes a `self_loop_outcome`
-runtime variable — `"max_retries"` or `"expiry_time"` — so you can route the two failures differently:
+runtime variable — `"max_retries"` or `"expiry_time"` (nothing else) — so you can route the two failures differently.
+It is written in three forms: `[[self_loop_outcome]]`, `[[<logical_id>.self_loop_outcome]]` and
+`[[<name>.self_loop_outcome]]`; use the scoped forms when two loops can exhaust in one run. The runtime clears all
+three when the node's loop starts again, so a re-entered loop cannot leave by matching the previous loop's outcome.
+The same value arrives on the `self_loop_exhausted` event as `event.outcome`:
 
 ```python
 edges = [

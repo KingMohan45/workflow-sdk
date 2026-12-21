@@ -5,11 +5,21 @@ It provides fully-typed Pydantic models for every workflow configuration object.
 
 ## Installation
 
+Neither package is on a package index; install from the repository tag. One requirement installs both:
+
 ```bash
-pip install interactly[configs]
-# or install both packages separately:
-pip install interactly interactly-configs
+pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"
 ```
+
+Or pin the two distributions separately (what an application with its own lock file usually does):
+
+```bash
+pip install "interactly @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0" \
+            "interactly-configs @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0#subdirectory=configs"
+```
+
+Both pins must name the **same tag**, because `interactly.configs` re-exports names
+from `interactly_configs`. Install lazily where possible: importing `interactly` does not import `interactly_configs`.
 
 ## Why use typed configs?
 
@@ -293,7 +303,7 @@ with WorkflowClient() as client:
 
 - [Notebook: 17_interactly_configs.ipynb](../notebooks/17_interactly_configs.ipynb)
 - [Build your first workflow (typed)](04_first_workflow.md) and [wf_examples/wf_example_progression_1.py](../wf_examples/wf_example_progression_1.py)
-- `interactly-configs` package on PyPI
+- `interactly-configs` (in this repository under `configs/`; not on PyPI)
 
 ## Gotchas
 

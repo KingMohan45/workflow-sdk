@@ -23,7 +23,7 @@ Saving LLM configs as named team assets allows you to:
 
 ## Create a saved LLM config
 
-Define a single-provider or group config and save it. Lead with a typed config from `interactly.configs` (requires `pip install interactly[configs]`):
+Define a single-provider or group config and save it. Lead with a typed config from `interactly.configs` (requires `pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"`):
 
 ```python
 from interactly.configs import OpenAILLMConfig, OPENAIModel

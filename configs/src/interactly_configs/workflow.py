@@ -32,6 +32,7 @@ from interactly_configs.llm_group import LLMOrGroupConfig
 from interactly_configs.nodes import BaseNodeConfig
 from interactly_configs.prompt import PromptConfig
 from interactly_configs.tool import MCPServerConfig, ToolsConfig
+from interactly_configs.workflow_interface import WorkflowInterface
 from interactly_configs.workflow_type import WorkflowType
 
 
@@ -232,6 +233,15 @@ class WorkflowConfig(BaseModel):
         default=None,
         description="Configuration for guardrail-node strike counting and escalation.",
         title="Guardrail Strikes Configuration",
+    )
+
+    interface: Optional[WorkflowInterface] = Field(
+        default=None,
+        description=(
+            "The inputs a caller provides and the outputs a run produces, with their types and sensitivity. "
+            "Optional: without it the run page infers both from what the run stored."
+        ),
+        title="Inputs and Outputs",
     )
 
 

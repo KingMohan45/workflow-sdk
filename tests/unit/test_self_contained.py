@@ -346,6 +346,9 @@ class TestVersionsAgree:
         namespace: dict = {}
         exec((SHIPPED_PACKAGES[1] / "_version.py").read_text(encoding="utf-8"), namespace)  # noqa: S102
 
-        assert spec == f"interactly-configs>={namespace['__version__']}", (
-            f"the configs extra is {spec!r} but interactly_configs is {namespace['__version__']}"
+        # The package is not on an index, so the extra is a direct reference to the tag of this version.
+        expected = (
+            "interactly-configs @ git+https://github.com/interactly-ai/workflow-sdk.git"
+            f"@v{namespace['__version__']}#subdirectory=configs"
         )
+        assert spec == expected, f"the configs extra is {spec!r} but interactly_configs is {namespace['__version__']}"

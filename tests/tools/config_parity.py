@@ -89,6 +89,7 @@ KNOWN_ONLY_MIRROR: Dict[str, str] = {
     # Client-side lifecycle enum for an interactive run. Upstream's equivalent is `WorkflowStatus`
     # (workflow_run.py), which the mirror also has; this one adds the `is_terminal()` helper the SDK
     # uses to decide whether another turn may be sent.
+    "S3PrefixError": "raised by interactly_configs.s3_allowlist, used by workflow_interface for upload folders",
     "WorkflowExecutionStatus": "SDK-only run lifecycle enum with is_terminal() helper",
     # Landing pad for a node type this package does not know yet, so a lagging client neither fails
     # the whole workflow nor silently drops the node's fields. Upstream needs no equivalent: the
@@ -171,6 +172,7 @@ KNOWN_HOISTED_NONMEMBERS: Dict[str, str] = {
 KNOWN_UNMIRRORED_DEPENDENCIES: Dict[str, str] = {
     # The Beanie document base of `WorkflowTemplateConfig`. Not vendorable; the mirror supplies its two
     # fields through `AccessControlLevelConfig` instead (see KNOWN_ONLY_MIRROR).
+    "S3PrefixError": "provided by interactly_configs.s3_allowlist (workflow_interface's upload-folder check)",
     "AccessControlLevelModel": "Beanie base class, replaced by the AccessControlLevelConfig stand-in",
 }
 

@@ -30,7 +30,7 @@ print(schema)  # {"type": "object", "properties": {...}}
 
 ### Create a node library
 
-Define a library and save it. Lead with the typed `NodeLibraryConfig` from `interactly.configs` (requires `pip install interactly[configs]`):
+Define a library and save it. Lead with the typed `NodeLibraryConfig` from `interactly.configs` (requires `pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"`):
 
 ```python
 from interactly.configs import NodeLibraryConfig

@@ -303,6 +303,20 @@ from interactly_configs.workflow_type import (
 # importable.  Without this, building a :class:`SuperNodeConfig` raises a
 # ``PydanticUserError`` about an undefined class.
 SuperNodeConfig.model_rebuild()
+from interactly_configs.workflow_interface import (
+    InteractlyRefKind,
+    OutputDisplay,
+    PreviewKind,
+    Sensitivity,
+    VariableType,
+    WorkflowInputSpec,
+    WorkflowInputUpload,
+    WorkflowInterface,
+    WorkflowOutputSpec,
+    WorkflowVariableSpec,
+    external_link,
+    url_template_problem,
+)
 from interactly_configs.workflow_run import (
     LLMLatencyStats,
     LLMLatencyStatsByModel,
@@ -598,6 +612,18 @@ __all__ = [
     "MODELS_WITHOUT_MINIMAL_REASONING_EFFORT",
     "MODELS_WITHOUT_NO_REASONING_EFFORT",
     "NO_REASONING_EFFORTS",
+    "InteractlyRefKind",
+    "OutputDisplay",
+    "PreviewKind",
+    "Sensitivity",
+    "VariableType",
+    "WorkflowInputSpec",
+    "WorkflowInputUpload",
+    "WorkflowInterface",
+    "WorkflowOutputSpec",
+    "WorkflowVariableSpec",
+    "external_link",
+    "url_template_problem",
 ]
 # Published via ``__all__`` immediately below; noqa because ruff cannot see that.
 from interactly_configs.nodes import get_node_config_class  # noqa: F401

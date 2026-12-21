@@ -112,19 +112,22 @@ print(interactly.__version__)
 
 ## Pinning Dependencies
 
-For production use, pin the SDK to a compatible minor version range in your
-`requirements.txt` or `Pipfile`:
+This SDK is installed from its git tag, not an index. Pin
+`interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@vX.Y.Z`; both distributions in that tag
+share the version.
 
 ```
 # requirements.txt
-interactly>=0.4.0,<0.5.0  # allow patches, but not breaking minor changes
+interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0
 ```
 
 Or in `pyproject.toml`:
 
 ```toml
-[tool.poetry.dependencies]
-interactly = "^0.4.0"
+[project]
+dependencies = [
+    "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0",
+]
 ```
 
 ---

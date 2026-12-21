@@ -99,6 +99,25 @@ exits.
   `[[extracted_intent]] == 'billing'`.
 - **Companion** (`CompanionEdgeConfig`) — run a side-task alongside the main flow.
 
+### Condition expressions
+
+A conditional edge's `condition_expression` is evaluated by a small, safe evaluator, not by Python:
+
+| Part | Allowed |
+|---|---|
+| Variables | `[[name]]` (runtime) and `{{name}}` (dynamic) are substituted first; a string value is quoted for you |
+| Literals | integers, floats, `'text'` or `"text"`, `True`, `False` |
+| Comparison | `==` `!=` `<` `<=` `>` `>=` (chains such as `1 < [[n]] < 5` work) |
+| Logic | `AND` `OR` `NOT` in any case, or `and` `or` `not`; parentheses |
+| Presence | `isAbsent(...)`, `isPresent(...)`, `isEmpty(...)`, `isNonEmpty(...)` on a substituted variable |
+
+Not allowed: the literal `None`, arithmetic, function calls other than the four above, attribute or index access, `in`,
+`contains()`. A variable that was never set is substituted with an internal null marker string, which is why
+`[[x]] != None` can never be used to test for absence: use `isAbsent([[x]])`. Ordering a number against a string
+(`[[n]] > 'a'`) is simply false. A value that is not a scalar (a dict or list in a comparison) cannot be evaluated.
+An expression that cannot be evaluated is treated as **not matching**: the edge is skipped and the server logs an
+error, the run does not stop. `condition_expression` and `condition_freeform` cannot both be set on one condition.
+
 ## Tools
 
 Tools give LLM nodes capabilities. Types (`ToolConfig` family):
@@ -126,11 +145,15 @@ You can also save **named/team LLM configs** on the server and reference them fr
 Values flow through a run at three scopes:
 
 1. **Dynamic variables** — supplied at run start (e.g. caller name, account id). Interpolated into
-   prompts as `{{variable}}`.
-2. **Workflow-global variables** — team/workflow-scoped values managed via
-   [`client.global_variables`](guides/global_variables.md).
+   prompts and tool inputs as `{{name}}`.
+2. **Workflow-global variables** — team-scoped values managed via
+   [`client.global_variables`](guides/global_variables.md). The server merges them into the run's dynamic variables
+   under their plain name, so a global called `api_base` is read as `{{api_base}}` (the name carries no prefix);
+   secrets are kept apart and never shown.
 3. **Thread-local / runtime variables** — produced during a run (e.g. a tool's output), referenced
-   downstream as `[[runtime_variable]]`.
+   downstream as `[[name]]`.
+
+Rule of thumb: curly braces read what the run was **given**, square brackets read what the run has **produced**.
 
 ## Authoring vs. execution
 

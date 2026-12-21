@@ -36,9 +36,12 @@ dependencies = [
 
 [project.optional-dependencies]
 configs = [
-    # Kept equal to interactly_configs' own version: `interactly.configs` re-exports every public name of
-    # the configs package, so an older one is an ImportError at `import interactly.configs`.
-    "interactly-configs>=0.4.0",
+    # `interactly-configs` is NOT on any package index, so a version range (">=0.4.0") could never resolve and
+    # `pip install "interactly[configs]"` failed. The extra is a direct reference to this repository at the tag
+    # of the version being built (tests/unit/test_packaging.py keeps tag == version). `interactly.configs`
+    # re-exports every public name of the configs package, so an older one is an ImportError.
+    # Install with: pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@vX.Y.Z"
+    "interactly-configs @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0#subdirectory=configs",
 ]
 dev = [
     "pytest>=8.0",
@@ -49,7 +52,12 @@ dev = [
     "nox>=2024.4",
     "pre-commit>=3.7",
     "types-requests",
+    "tomli>=2.0; python_version < '3.11'",
 ]
+
+[tool.hatch.metadata]
+# Required by the `configs` extra above (a PEP 508 direct reference). hatchling refuses to build otherwise.
+allow-direct-references = true
 
 [tool.hatch.version]
 path = "src/interactly/_version.py"

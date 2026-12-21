@@ -53,6 +53,19 @@ exactly what makes it usable as a fan-in junction or a branch-testing stand-in.
 `simulate_failure=True` reports `success=False` without aborting the run, so you can exercise a
 failure branch with no failing integration behind it.
 
+### What a node failure does (`on_failure`)
+
+Every node has an `on_failure` policy (type `NodeFailurePolicy`), for a node that fails by raising an error or by
+reporting `success` false:
+
+| Value | Effect |
+|---|---|
+| `route` (default) | Handled as before: a reported failure follows the node's edges, and an error counts against the workflow's error limits. |
+| `abort_workflow` | The whole run ends at once as failed; every other running node is stopped and every thread ends. |
+
+`abort_workflow` cannot be combined with an enabled self loop (it raises at construction): to fail the run once the
+loop's retries are spent, route the loop's exhausted edge to a Terminate workflow node. See [Self-loops](self_loops.md).
+
 ### Node schema
 
 Retrieve the JSON Schema for a specific node type (config, run inputs, run outputs).
@@ -360,6 +373,30 @@ tool_types = await client.tools.types()
 # Returns: ["inbuilt_function", "inline_python", "external_api", "knowledge_base"]
 # Interactly staff also see "codebase_function" — see "Codebase functions" below.
 ```
+
+### Tool results into variables
+
+By default a tool's return value lands under one name and is read as `[[tool_result.score]]`. A tool config's
+`result_variable_mappings` writes parts of the return value to individually named runtime variables instead:
+
+```python
+result_variable_mappings = [
+    {"target_variable_name": "approval_status", "result_path": "status"},          # [[approval_status]]
+    {"target_variable_name": "verified_user_id", "result_path": "user.id", "scope": "workflow"},
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `target_variable_name` | Plain name (letters, digits, underscores; no dots, no leading underscore, not blank). Read as `[[name]]`. Two mappings cannot write the same name. |
+| `result_path` | Path into the return value, such as `score`, `user.birthday`, `rows[0].id`; empty assigns the whole value. |
+| `scope` | `thread` (default): the conversation the tool ran in. `workflow`: the run's shared memory, readable from every node in every thread, for something true for the whole run. |
+| `default` / `required` | Value written when the path is absent; with `required` a missing path fails the tool call instead. |
+
+`expand_result_into_runtime_variables=True` additionally writes every top-level key of a dict result under its own
+name; explicit mappings win on a collision. Each variable is also written as `<node logical_id>.<name>` and
+`<node name>.<name>`, which is why dotted target names are refused. A mapped dict value is not a scalar, so it cannot
+be compared in a `condition_expression`: map the scalar leaf.
 
 ### Tool schema
 
@@ -743,8 +780,9 @@ for node in page:
 - **Tool attachment**: Tools are attached to LLM nodes via the node's `tools_config`; the SDK does not enforce this at the node/tool API level.
 - **`no_op` is not `disabled`**: a disabled node emits nothing; a no-op node runs and emits events.
 - **The condition language is smaller than it looks**: `==`, `!=`, `<`, `<=`, `>`, `>=`,
-  `AND`/`OR`/`NOT`, and `isPresent` / `isAbsent` / `isEmpty` / `isNonEmpty`. No `contains()`, and an
-  unsupported call fails the **run**, not the save.
+  `AND`/`OR`/`NOT`, and `isPresent` / `isAbsent` / `isEmpty` / `isNonEmpty`. No `contains()`. An expression the
+  server cannot evaluate is treated as **not matching** (the edge is skipped, an error is logged), so the save
+  succeeds and the run goes on down another edge or stalls. See [Condition expressions](../03_concepts.md#condition-expressions).
 - **Dotted access into a dict-valued runtime variable is not interpolated**: a prompt containing
   `[[result.value]]` where `result` holds a dict comes through as that literal text. Have tools
   return the field you need directly.
@@ -757,4 +795,4 @@ for node in page:
 - **Version guards**: `get`, `update` and `delete` with `version_number` answer `NotFoundError` for an item that belongs to another version.
 - **`tools.list()` takes no `workflow_id`**: the server never read one, so the SDK does not offer it. Filter with `logical_id`, `name`, `category` or `tool_type`.
 - **Analysis nodes are evaluation-only**: `nodes.types()` lists `conversation_fetch`, `analysis_llm` and `store_analysis` only for `workflow_type="evaluation"`.
-- **Typed configs need the extra**: The typed classes require `pip install interactly[configs]`. Without it, use the dict form shown in each section.
+- **Typed configs need the extra**: The typed classes require `pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"`. Without it, use the dict form shown in each section.

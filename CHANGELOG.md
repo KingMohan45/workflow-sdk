@@ -11,6 +11,38 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [0.5.0] — 2026-12-22
+
+`interactly` and `interactly-configs` both move to 0.5.0.
+
+### Added
+
+- `WorkflowInterface`, `WorkflowInputSpec`, `WorkflowOutputSpec`, `VariableType`, `Sensitivity` (and the supporting enums
+  and helpers) exported from `interactly_configs` and `interactly.configs`; `WorkflowConfig.interface` declares a
+  workflow's typed inputs and outputs.
+
+### Fixed
+
+- `declared_outputs` is no longer dropped: `WorkflowRunInputOutputPair` and `EndWorkflowEvent` now carry it, so
+  `Run.input_output_pairs[i].declared_outputs` is kept (v0.4.1 silently dropped it).
+
+### Docs
+
+- Variable syntax (`{{name}}` for dynamic and global values, `[[name]]` for runtime values; no `global.` prefix), the
+  condition grammar and the claim that an unsupported condition "fails the run" (the edge does not match), `on_failure`,
+  `result_variable_mappings`, `self_loop_outcome`, and installing from git.
+
+### Changed
+
+- **The `configs` extra is now a git direct reference** to this repository at the release tag
+  (`interactly-configs @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0#subdirectory=configs`), replacing
+  `interactly-configs>=0.4.0`, which could not resolve because `interactly-configs` is not on any index. Installing
+  `interactly[configs]` needs git access to this repository, and PyPI rejects a package whose metadata contains a direct
+  reference, so `interactly` 0.5.0 cannot be uploaded to PyPI with the extra as it stands. Install with
+  `pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"`.
+
+---
+
 ## [0.4.1] — 2026-11-27
 
 Two changes to `interactly` since 0.4.0, both checked against EKS dev. `interactly-configs` is unchanged and stays at

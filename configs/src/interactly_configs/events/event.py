@@ -194,6 +194,8 @@ class EndWorkflowEvent(WorkflowEvent):
     reason: Optional[str] = Field(default=None)
     # What made a node end the workflow: a Terminate workflow node, or a failure it aborts on.
     cause: Optional[WorkflowTerminationCause] = Field(default=None)
+    # The declared outputs as the run ended: output name to {value, status, truncated?, total_rows?, withheld?}.
+    declared_outputs: Optional[Dict[str, Dict[str, Any]]] = Field(default=None)
 
 
 class EndWorkflowIterationEvent(WorkflowEvent):

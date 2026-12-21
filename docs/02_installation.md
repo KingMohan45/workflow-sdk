@@ -13,6 +13,20 @@ SDK's runtime dependencies plus everything the notebooks and examples need:
 PIPENV_VENV_IN_PROJECT=1 pipenv install --dev --python 3.13   # or: make install
 ```
 
+## Install from Git (applications)
+
+```bash
+pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"
+```
+
+`interactly[configs]` does not resolve from an index: `interactly-configs` is not published; use the git form.
+Or pin the two distributions separately, both at the same tag:
+
+```bash
+pip install "interactly @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0" \
+            "interactly-configs @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0#subdirectory=configs"
+```
+
 ## Editable install (into your own environment)
 
 Prefer your own virtualenv? Editable-install both the SDK and its typed configs so the short names
@@ -52,7 +66,7 @@ Authoring workflows with **typed** config classes requires the `interactly_confi
 it is available via the optional `[configs]` extra:
 
 ```bash
-pip install "interactly[configs]"
+pip install "interactly[configs] @ git+https://github.com/interactly-ai/workflow-sdk.git@v0.5.0"
 ```
 
 **Typed configs are the preferred way to author workflows** — you get autocomplete, validation, and
