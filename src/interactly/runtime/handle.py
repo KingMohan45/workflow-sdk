@@ -129,6 +129,7 @@ class AsyncWorkflowHandle:
         self._config = config
         self._dynamic_variables: Dict[str, Any] = copy.deepcopy(dynamic_variables) if dynamic_variables else {}
         self._run_id: Optional[str] = None
+        self._generation = 0
         # Single-flight guard: a second turn must not begin until the first has
         # stored its ``run_id``, otherwise concurrent ``arun`` calls both read
         # ``run_id=None`` and start orphaned server sessions.
@@ -147,6 +148,7 @@ class AsyncWorkflowHandle:
         return self._run_id
 
     def reset(self) -> None:
+        self._generation += 1
         self._run_id = None
 
     async def arun(self, workflow_input: "WorkflowRunInput") -> AsyncIterator[BaseEvent]:
@@ -159,12 +161,14 @@ class AsyncWorkflowHandle:
 
         merged = _merge_dynamic_variables(workflow_input, self._dynamic_variables)
         async with self._turn_lock:
+            generation = self._generation
             response = await self._client.runs.execute_with_input(
                 self._workflow_id,
                 run_input=merged,
                 run_id=self._run_id,
             )
-            self._run_id = response.run_id
+            if self._generation == generation:
+                self._run_id = response.run_id
         for raw in response.events:
             yield parse_event(raw)
 

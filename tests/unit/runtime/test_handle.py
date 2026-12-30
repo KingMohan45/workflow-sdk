@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, Dict, List
 
 import httpx
@@ -284,6 +285,52 @@ class TestAsyncWorkflowHandle:
         # Assert — falls back to BaseEvent rather than raising.
         assert len(events) == 1
         assert isinstance(events[0], BaseEvent)
+
+    @respx.mock
+    async def test_reset_during_inflight_arun_does_not_restore_old_run_id(self, async_client: AsyncWorkflowClient):
+        import json
+
+        started = asyncio.Event()
+        release = asyncio.Event()
+        captured: List[httpx.Request] = []
+
+        async def _handler(request: httpx.Request) -> httpx.Response:
+            captured.append(request)
+            if len(captured) == 1:
+                started.set()
+                await release.wait()
+                return httpx.Response(200, json=_exec_response("rid-old"))
+            return httpx.Response(200, json=_exec_response("rid-new"))
+
+        respx.post(f"{TEST_BASE_URL}/v1/workflows/wf-race/execute").mock(side_effect=_handler)
+        handle = AsyncWorkflowHandle(
+            client=async_client,
+            workflow_id="wf-race",
+            config=_minimal_config(),
+        )
+
+        async def _run_first() -> None:
+            async for _ in handle.arun(_empty_workflow_input()):
+                pass
+
+        first_task = asyncio.create_task(_run_first())
+        await asyncio.wait_for(started.wait(), timeout=5.0)
+
+        handle.reset()
+        release.set()
+        await asyncio.wait_for(first_task, timeout=5.0)
+
+        assert handle.run_id is None
+
+        async for _ in handle.arun(_empty_workflow_input()):
+            pass
+        assert handle.run_id == "rid-new"
+
+        async for _ in handle.arun(_empty_workflow_input()):
+            pass
+
+        assert "run_id" not in json.loads(captured[1].read())
+        assert json.loads(captured[2].read())["run_id"] == "rid-new"
 
 
 # --------------------------------------------------------------------------- #
