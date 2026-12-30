@@ -274,13 +274,23 @@ class AsyncStream(Generic[ItemT]):
         # Build additional_headers accepted by websockets ≥ 12.
         additional_headers = list(self._ws_headers.items())
         logger.debug("Opening WebSocket", extra={"url": ws_url})
-        self._ws = await websockets.connect(
+        ws = await websockets.connect(
             ws_url,
             additional_headers=additional_headers,
         )
+        self._ws = ws
         # Send the initial command payload. A caller refused outright (a viewer, on the run socket) is accepted and
         # closed at once, often before this goes out; iteration reports that close (see `_send_frame`).
-        await self._send_frame(self._payload)
+        # Python does not call `__aexit__` when `__aenter__` raises, so close the socket here on failure.
+        try:
+            await self._send_frame(self._payload)
+        except BaseException:
+            self._ws = None
+            try:
+                await ws.close()
+            except Exception:
+                pass
+            raise
         return self
 
     async def __aexit__(self, *args: object) -> None:

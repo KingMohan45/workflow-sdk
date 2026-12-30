@@ -10,6 +10,7 @@ Each of these was a wire mismatch, so each test pins the wire rather than the pl
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any, Dict, List, Optional
 
@@ -56,13 +57,28 @@ class _FakeSocket:
         close_reason: str = "",
         *,
         closed_before_start: bool = False,
+        send_error: Optional[BaseException] = None,
+        send_started: Optional[asyncio.Event] = None,
+        send_release: Optional[asyncio.Event] = None,
+        close_error: Optional[Exception] = None,
     ) -> None:
         self._frames = list(frames)
         self._close = Close(close_code, close_reason)
         self._closed_before_start = closed_before_start
+        self._send_error = send_error
+        self._send_started = send_started
+        self._send_release = send_release
+        self._close_error = close_error
+        self.closed = False
         self.sent: List[Dict[str, Any]] = []
 
     async def send(self, message: str) -> None:
+        if self._send_started is not None:
+            self._send_started.set()
+        if self._send_release is not None:
+            await self._send_release.wait()
+        if self._send_error is not None:
+            raise self._send_error
         if self._closed_before_start:
             raise self._closed()
         self.sent.append(json.loads(message))
@@ -73,6 +89,9 @@ class _FakeSocket:
         raise self._closed()
 
     async def close(self) -> None:
+        self.closed = True
+        if self._close_error is not None:
+            raise self._close_error
         return None
 
     def _closed(self) -> Exception:
@@ -175,12 +194,71 @@ class TestCloseBeforeTheStartFrame:
     async def test_a_normal_close_before_the_start_frame_says_the_run_has_ended(self, monkeypatch):
         # Only a refusal or a failure is left for iteration, which carries its typed exception. A normal close means
         # nothing will take the frame, so it is said at once.
-        stream = self._stream_connecting_to(_FakeSocket([], 1000, closed_before_start=True), monkeypatch)
+        socket = _FakeSocket([], 1000, closed_before_start=True)
+        stream = self._stream_connecting_to(socket, monkeypatch)
         with pytest.raises(StreamError) as caught:
             async with stream:
                 pass
         assert type(caught.value) is StreamError
         assert caught.value.code == 1000
+        assert socket.closed
+        assert stream._ws is None
+
+    async def test_non_serializable_start_payload_closes_socket(self, monkeypatch):
+        socket = _FakeSocket([], 1000)
+
+        async def connect(*args: Any, **kwargs: Any) -> _FakeSocket:
+            return socket
+
+        monkeypatch.setattr(websockets, "connect", connect)
+        stream: AsyncStream[RunEvent] = AsyncStream(
+            ws_url="ws://unused",
+            ws_headers={},
+            payload={"command": "start", "bad": object()},
+            cast_to=RunEvent,
+        )
+        with pytest.raises(TypeError):
+            async with stream:
+                pass
+        assert socket.closed
+        assert stream._ws is None
+
+    async def test_cancelled_initial_send_closes_socket(self, monkeypatch):
+        send_started = asyncio.Event()
+        send_release = asyncio.Event()
+        socket = _FakeSocket([], 1000, send_started=send_started, send_release=send_release)
+        stream = self._stream_connecting_to(socket, monkeypatch)
+
+        async def _enter() -> None:
+            async with stream:
+                pass
+
+        task = asyncio.create_task(_enter())
+        await asyncio.wait_for(send_started.wait(), timeout=5.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, timeout=5.0)
+        assert socket.closed
+        assert stream._ws is None
+
+    async def test_close_error_during_failed_enter_preserves_original_error(self, monkeypatch):
+        socket = _FakeSocket([], 1000, close_error=RuntimeError("close failed"))
+
+        async def connect(*args: Any, **kwargs: Any) -> _FakeSocket:
+            return socket
+
+        monkeypatch.setattr(websockets, "connect", connect)
+        stream: AsyncStream[RunEvent] = AsyncStream(
+            ws_url="ws://unused",
+            ws_headers={},
+            payload={"command": "start", "bad": object()},
+            cast_to=RunEvent,
+        )
+        with pytest.raises(TypeError):
+            async with stream:
+                pass
+        assert socket.closed
+        assert stream._ws is None
 
 
 class TestPauseFrames:
